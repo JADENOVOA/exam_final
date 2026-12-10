@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro de Pedido</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 420px; margin: 40px auto; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
+    input { width: 100%; padding: 8px; box-sizing: border-box; }
+    button { margin-top: 16px; padding: 10px 16px; cursor: pointer; }
+    #error { color: #c0392b; margin-top: 12px; }
+    #resultado { margin-top: 16px; padding: 12px; background: #f2f2f2; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h2>Registrar pedido</h2>
+
+  <label for="cliente">Nombre del cliente</label>
+  <input type="text" id="cliente">
+
+  <label for="producto">Producto</label>
+  <input type="text" id="producto">
+
+  <label for="cantidad">Cantidad</label>
+  <input type="number" id="cantidad" step="1">
+
+  <label for="precio">Precio unitario (S/)</label>
+  <input type="number" id="precio" step="0.01">
+
+  <button id="btnRegistrar">Registrar pedido</button>
+
+  <div id="error"></div>
+  <div id="resultado" hidden></div>
+
+  <script>
+    const IGV = 0.18;
+    const DESCUENTO = 0.10;
+    const LIMITE_DESCUENTO = 200;
+
+    const btn = document.getElementById("btnRegistrar");
+    const divError = document.getElementById("error");
+    const divResultado = document.getElementById("resultado");
+
+    function validarDatos() {
+      const cliente = document.getElementById("cliente").value.trim();
+      const producto = document.getElementById("producto").value.trim();
+      const cantidad = parseFloat(document.getElementById("cantidad").value);
+      const precio = parseFloat(document.getElementById("precio").value);
+
+      if (cliente === "" || producto === "") {
+        throw new Error("El nombre del cliente y el producto no pueden estar vacíos.");
+      }
+      if (isNaN(cantidad) || isNaN(precio)) {
+        throw new Error("Cantidad y precio unitario deben ser números.");
+      }
+      if (cantidad <= 0 || precio <= 0) {
+        throw new Error("Cantidad y precio unitario deben ser mayores que cero.");
+      }
+      return { cliente, producto, cantidad, precio };
+    }
+
+    // Calcula subtotal, IGV, descuento y total
+    function calcularPedido({ cliente, producto, cantidad, precio }) {
+      const subtotal = cantidad * precio;
+      const igv = subtotal * IGV;
+      const total = subtotal + igv;
+
+      let descuento = 0;
+      if (total > LIMITE_DESCUENTO) {
+        descuento = total * DESCUENTO;
+      } else {
+        descuento = 0;
+      }
+      const totalFinal = total - descuento;
+
+      return {
+        cliente,
+        producto,
+        cantidad,
+        precioUnitario: precio,
+        subtotal: Number(subtotal.toFixed(2)),
+        igv: Number(igv.toFixed(2)),
+        total: Number(total.toFixed(2)),
+        descuento: Number(descuento.toFixed(2)),
+        totalFinal: Number(totalFinal.toFixed(2))
+      };
+    }
+    
+    function mostrarResultado(pedido) {
+      divResultado.hidden = false;
+      divResultado.innerHTML = `
+        <p><strong>Cliente:</strong> ${pedido.cliente}</p>
+        <p><strong>Producto:</strong> ${pedido.producto}</p>
+        <p><strong>Cantidad:</strong> ${pedido.cantidad}</p>
+        <p><strong>Precio unitario:</strong> S/ ${pedido.precioUnitario.toFixed(2)}</p>
+        <p><strong>Subtotal:</strong> S/ ${pedido.subtotal.toFixed(2)}</p>
+        <p><strong>IGV (18%):</strong> S/ ${pedido.igv.toFixed(2)}</p>
+        <p><strong>Total:</strong> S/ ${pedido.total.toFixed(2)}</p>
+        <p><strong>Descuento (10%):</strong> S/ ${pedido.descuento.toFixed(2)}</p>
+        <p><strong>Total a pagar:</strong> S/ ${pedido.totalFinal.toFixed(2)}</p>
+      `;
+    }
+
+    btn.addEventListener("click", () => {
+      divError.textContent = "";
+      divResultado.hidden = true;
+
+      try {
+        const datos = validarDatos();
+        const pedido = calcularPedido(datos);
+        mostrarResultado(pedido);
+        console.log(JSON.stringify(pedido, null, 2)); // JSON en consola
+      } catch (error) {
+        divError.textContent = error.message;
+        console.error("Error:", error.message);
+      }
+    });
+  </script>
+</body>
+</html>
